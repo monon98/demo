@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Bitcoin Libraries Test</title>
+    <script src="dist/bitcoin-libs-es5.js"></script> <!-- 引入打包后的 JS 文件 -->
+</head>
+<body>
+    <h1>Bitcoin Libraries Test</h1>
+    <script>
+        async function main() {
+            
+            // 使用 BitcoinLibs 中的 bip32 和 ecpair
+            const { bip32, ecpair, ecc } = BitcoinLibs.BitcoinLibs;
+            // console.log( BitcoinLibs.BitcoinLibs.tinysecp);
+            // let tinysecpInstance;
+            // await tinysecp.then((tinysecp) => tinysecpInstance = tinysecp);
+            // console.log( tinysecpInstance);
+            // console.log(tinysecp)
+            // const a = await BitcoinLibs.BitcoinLibs.tinysecp
+            // console.log(a);
+            // 创建 BIP32 实例
+            // const root = bip32.BIP32Factory().fromSeed(Buffer.from('your_seed_here'));
+            // console.log(root);
+
+            // 创建 ECPair 实例
+            const keyPair = ecpair.ECPairFactory(ecc).makeRandom();
+            console.log(keyPair);
+        }
+        main();
+    </script>
+</body>
+</html>
