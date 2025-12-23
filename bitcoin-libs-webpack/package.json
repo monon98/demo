@@ -1,14 +1,15 @@
 {
-  "name": "bitcoin-webpack",
+  "name": "bitcoin-libs-webpack",
   "version": "1.0.0",
   "main": "index.js",
   "scripts": {
     "test": "echo \"Error: no test specified\" && exit 1",
-    "build": "webpack"
+    "build": "webpack",
+    "dev": "webpack serve --open"
   },
   "keywords": [],
   "author": "",
-  "license": "ISC",
+  "license": "MIT",
   "description": "",
   "dependencies": {
     "@bitcoinerlab/secp256k1": "^1.2.0",
