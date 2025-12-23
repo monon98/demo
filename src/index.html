@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MultiPost Extension Demo</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 20px;
+            background-color: #f5f5f5;
+        }
+        .container {
+            background-color: white;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+        }
+        h1 {
+            text-align: center;
+            color: #333;
+            margin-bottom: 30px;
+        }
+        .button-group {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin-bottom: 30px;
+        }
+        button {
+            padding: 12px 20px;
+            font-size: 14px;
+            border: none;
+            border-radius: 4px;
+            background-color: #4CAF50;
+            color: white;
+            cursor: pointer;
+            transition: background-color 0.3s;
+        }
+        button:hover {
+            background-color: #45a049;
+        }
+        button:active {
+            background-color: #3e8e41;
+        }
+        #result {
+            background-color: #f0f0f0;
+            padding: 15px;
+            border-radius: 4px;
+            max-height: 300px;
+            overflow-y: auto;
+            font-family: monospace;
+            white-space: pre-wrap;
+        }
+        .input-group {
+            margin-bottom: 15px;
+        }
+        input, textarea {
+            padding: 8px;
+            width: 100%;
+            box-sizing: border-box;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+        }
+        textarea {
+            resize: vertical;
+        }
+        label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: bold;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>MultiPost Extension Demo</h1>
+        
+        <div class="input-group">
+            <label for="apiKey">API Key:</label>
+            <input type="text" id="apiKey" placeholder="Enter API Key">
+        </div>
+        
+        <div class="button-group">
+            <button id="checkService">Check Service Status</button>
+            <button id="getPlatforms">Get Platforms</button>
+            <button id="getAccounts">Get Accounts</button>
+            <button id="requestPermission">Request Permission</button>
+            <button id="linkClient">Link Client</button>
+            <button id="refreshAccounts">Refresh Accounts</button>
+            <button id="publishContent">Publish Content</button>
+        </div>
+        
+        <div id="publishForm" style="margin-bottom: 20px; padding: 15px; border: 1px solid #ddd; border-radius: 4px; display: none;">
+            <h3>Publish Content</h3>
+            <div class="input-group">
+                <label for="contentTitle">Title:</label>
+                <input type="text" id="contentTitle" placeholder="Enter content title">
+            </div>
+            <div class="input-group">
+                <label for="contentText">Content:</label>
+                <textarea id="contentText" rows="4" placeholder="Enter content text"></textarea>
+            </div>
+            <div class="input-group">
+                <label>Platforms:</label>
+                <div id="platformSelect" style="display: flex; flex-direction: column; gap: 5px;">
+                    <label><input type="checkbox" value="DYNAMIC_BILIBILI" checked> Bilibili</label>
+                    <label><input type="checkbox" value="DYNAMIC_WEIBO"> Weibo</label>
+                    <label><input type="checkbox" value="DYNAMIC_JUEJIN"> Juejin</label>
+                    <label><input type="checkbox" value="DYNAMIC_ZHIHU"> Zhihu</label>
+                </div>
+            </div>
+            <div class="input-group">
+                <label for="isAutoPublish">Auto Publish:</label>
+                <input type="checkbox" id="isAutoPublish" checked>
+            </div>
+            <button id="doPublish" style="margin-top: 10px;">Publish Now</button>
+        </div>
+        
+        <div id="result"></div>
+    </div>
+    
+    <script type="module">
+        import * as extensionApi from './background.js';
+        
+        const resultDiv = document.getElementById('result');
+        const apiKeyInput = document.getElementById('apiKey');
+        
+        function showResult(message, isError = false) {
+            const now = new Date();
+            const time = now.toLocaleTimeString();
+            const prefix = isError ? '[ERROR]' : '[INFO]';
+            resultDiv.innerHTML += `${time} ${prefix} ${message}\n\n`;
+            resultDiv.scrollTop = resultDiv.scrollHeight;
+        }
+        
+        document.getElementById('checkService').addEventListener('click', async () => {
+            showResult('Checking service status...');
+            try {
+                const status = await extensionApi.checkServiceStatus();
+                showResult(`Service status: ${status ? 'Running' : 'Not running'}`);
+            } catch (error) {
+                showResult(`Error checking service status: ${error.message}`, true);
+            }
+        });
+        
+        document.getElementById('getPlatforms').addEventListener('click', async () => {
+            showResult('Getting platform information...');
+            try {
+                const platforms = await extensionApi.funcGetPlatformInfos();
+                showResult('Platforms: ' + JSON.stringify(platforms, null, 2));
+            } catch (error) {
+                showResult(`Error getting platforms: ${error.message}`, true);
+            }
+        });
+        
+        document.getElementById('getAccounts').addEventListener('click', async () => {
+            showResult('Getting account information...');
+            try {
+                const accounts = await extensionApi.getAccountInfos();
+                showResult('Accounts: ' + JSON.stringify(accounts, null, 2));
+            } catch (error) {
+                showResult(`Error getting accounts: ${error.message}`, true);
+            }
+        });
+        
+        document.getElementById('requestPermission').addEventListener('click', async () => {
+            showResult('Requesting permission...');
+            try {
+                const permission = await extensionApi.funcGetPermission();
+                showResult('Permission: ' + JSON.stringify(permission, null, 2));
+            } catch (error) {
+                showResult(`Error requesting permission: ${error.message}`, true);
+            }
+        });
+        
+        document.getElementById('linkClient').addEventListener('click', async () => {
+            const apiKey = apiKeyInput.value.trim();
+            if (!apiKey) {
+                showResult('Please enter API Key first', true);
+                return;
+            }
+            showResult('Linking client...');
+            try {
+                const result = await extensionApi.linkExtensionClient(apiKey);
+                showResult('Link result: ' + JSON.stringify(result, null, 2));
+            } catch (error) {
+                showResult(`Error linking client: ${error.message}`, true);
+            }
+        });
+        
+        document.getElementById('refreshAccounts').addEventListener('click', async () => {
+            showResult('Refreshing account information...');
+            try {
+                await extensionApi.requestRefreshAccountInfo(true);
+                showResult('Account information refresh requested');
+            } catch (error) {
+                showResult(`Error refreshing accounts: ${error.message}`, true);
+            }
+        });
+        
+        // Publish content functionality
+        const publishForm = document.getElementById('publishForm');
+        const publishContentBtn = document.getElementById('publishContent');
+        
+        publishContentBtn.addEventListener('click',  async () => {
+            publishForm.style.display = publishForm.style.display === 'none' ? 'block' : 'none';
+        });
+        
+        // Handle content publishing
+        document.getElementById('doPublish').addEventListener('click', async () => {
+            const title = document.getElementById('contentTitle').value.trim();
+            const content = document.getElementById('contentText').value.trim();
+            const isAutoPublish = document.getElementById('isAutoPublish').checked;
+            
+            // Validate input
+            if (!title || !content) {
+                showResult('Title and content are required', true);
+                return;
+            }
+            
+            // Get selected platforms
+            const selectedPlatforms = [];
+            const platformCheckboxes = document.querySelectorAll('#platformSelect input[type="checkbox"]:checked');
+            
+            platformCheckboxes.forEach(checkbox => {
+                const platformName = checkbox.value;
+                // Map platform names to their respective URLs
+                let injectUrl = '';
+                switch(platformName) {
+                    case 'DYNAMIC_BILIBILI':
+                        injectUrl = 'https://t.bilibili.com/';
+                        break;
+                    case 'DYNAMIC_WEIBO':
+                        injectUrl = 'https://weibo.com/';
+                        break;
+                    case 'DYNAMIC_JUEJIN':
+                        injectUrl = 'https://juejin.cn/';
+                        break;
+                    case 'DYNAMIC_ZHIHU':
+                        injectUrl = 'https://www.zhihu.com/';
+                        break;
+                    default:
+                        injectUrl = '';
+                }
+                
+                selectedPlatforms.push({
+                    name: platformName,
+                    injectUrl: injectUrl,
+                    extraConfig: {}
+                });
+            });
+            
+            if (selectedPlatforms.length === 0) {
+                showResult('Please select at least one platform', true);
+                return;
+            }
+            
+            // Prepare publish data in the format from send.ts
+            const publishData = {
+                platforms: selectedPlatforms,
+                isAutoPublish: isAutoPublish,
+                data: {
+                    title: title,
+                    content: content,
+                    images: [],
+                    videos: []
+                }
+            };
+            
+            showResult('Preparing to publish content...');
+            showResult('Publish data: ' + JSON.stringify(publishData, null, 2));
+            
+            try {
+                await extensionApi.funcPublish(publishData);
+                showResult('Content publishing initiated');
+            } catch (error) {
+                showResult(`Error publishing content: ${error.message}`, true);
+            }
+        });
+    </script>
+</body>
+</html>

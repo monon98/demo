@@ -1,0 +1,233 @@
+/**
+ * @file Browser extension communication utilities
+ * @description Provides utilities for communicating with the MultiPost browser extension
+ * through window message events
+ */
+
+import { PublishPostData, SchedulePublishPostData } from '@/app/api/extension/types';
+import { v4 as uuidv4 } from 'uuid';
+
+export interface SyncData {
+  platforms: PlatformInfo[];
+  isAutoPublish: boolean;
+  data: DynamicData | ArticleData | VideoData | PodcastData;
+}
+
+export interface DynamicData {
+  title: string;
+  content: string;
+  images: FileData[];
+  videos: FileData[];
+}
+
+export interface FileData {
+  name: string;
+  url: string;
+  type: string;
+  size: number;
+  originUrl?: string;
+}
+
+export interface ArticleData {
+  title: string;
+  digest: string;
+  cover: FileData;
+  htmlContent: string;
+  markdownContent: string;
+  images?: FileData[];
+}
+
+export interface VideoData {
+  title: string;
+  content: string;
+  video: FileData;
+  tags: string[];
+}
+
+export interface PodcastData {
+  title: string;
+  description: string;
+  audio: FileData;
+}
+
+export interface PlatformInfo {
+  type: 'DYNAMIC' | 'VIDEO' | 'ARTICLE' | 'PODCAST';
+  name: string;
+  homeUrl: string;
+  faviconUrl?: string;
+  iconifyIcon?: string;
+  platformName: string;
+  username?: string;
+  userAvatarUrl?: string;
+  injectUrl: string;
+  injectFunction: (data: SyncData) => Promise<void>;
+  tags?: string[];
+  accountKey: string;
+  accountInfo?: AccountInfo;
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  extraConfig?: any;
+}
+
+export interface AccountInfo {
+  provider: string;
+  accountId: string;
+  username: string;
+  description?: string;
+  profileUrl?: string;
+  avatarUrl?: string;
+  extraData: unknown;
+}
+
+/**
+ * 扩展消息响应的基础接口
+ */
+export interface ExtensionResponse<T> {
+  type: 'response';
+  action: string;
+  traceId: string;
+  data: T;
+}
+
+/**
+ * Sends a request to the browser extension and waits for a response
+ * @description Uses window.postMessage for communication with the extension,
+ * with timeout and cleanup handling
+ * @param {string} action - The action identifier for the extension to process
+ * @param {D} data - Optional data to send with the request
+ * @param {number} timeout - Timeout in milliseconds before the request fails
+ * @returns {Promise<R>} Promise that resolves with the extension's response
+ * @throws {Error} When the request times out
+ * @example
+ * const response = await sendRequest<void, boolean>('SOME_ACTION', undefined, 5000);
+ */
+export async function sendRequest<D, R>(action: string, data?: D, timeout: number = 5000): Promise<R> {
+  const traceId = uuidv4();
+
+  return new Promise<R>((resolve, reject) => {
+    // Create message handler
+    const messageHandler = (event: MessageEvent<ExtensionResponse<R>>) => {
+      if (event.data.type === 'response' && event.data.action === action && event.data.traceId === traceId) {
+        cleanup();
+        resolve(event.data.data);
+      }
+    };
+
+    // Create timeout handler
+    let timeoutId: NodeJS.Timeout | undefined;
+    if (timeout > 0) {
+      timeoutId = setTimeout(() => {
+        cleanup();
+        reject(new Error(`Request timeout after ${timeout}ms`));
+      }, timeout);
+    }
+
+    // Cleanup function
+    const cleanup = () => {
+      window.removeEventListener('message', messageHandler);
+      if (timeoutId) {
+        clearTimeout(timeoutId);
+      }
+    };
+
+    // Add event listener
+    window.addEventListener('message', messageHandler);
+
+    // Send the message
+    window.postMessage(
+      {
+        type: 'request',
+        traceId,
+        action,
+        data,
+      },
+      '*',
+    );
+  });
+}
+
+/**
+ * Checks if the MultiPost extension service is running and accessible
+ * @description Sends a status check request to the extension
+ * @param {number} timeout - Timeout in milliseconds before the check fails
+ * @returns {Promise<boolean>} True if the service is running, false otherwise
+ * @example
+ * const isServiceRunning = await checkServiceStatus(5000);
+ */
+export async function checkServiceStatus(timeout: number = 5000): Promise<boolean> {
+  try {
+    // Send request and wait for actual response
+    await sendRequest<void, void>('MULTIPOST_EXTENSION_CHECK_SERVICE_STATUS', undefined, timeout);
+    return true;
+  } catch (error) {
+    console.error('Service check failed:', error);
+    return false;
+  }
+}
+
+/**
+ * Opens the extension options page
+ * @description Sends a request to the extension to open its options page
+ * @param {number} timeout - Timeout in milliseconds before the request fails
+ * @returns {Promise<boolean>} True if successful, false if failed
+ * @example
+ * const opened = await openOptions(5000);
+ */
+export async function openOptions(timeout: number = 5000): Promise<boolean> {
+  try {
+    await sendRequest<void, void>('MULTIPOST_EXTENSION_OPEN_OPTIONS', undefined, timeout);
+    return true;
+  } catch (error) {
+    console.error('Failed to open extension options:', error);
+    return false;
+  }
+}
+
+export const funcPublish = async (data: SyncData | PublishPostData | SchedulePublishPostData) => {
+  if (process.env.NODE_ENV === 'development') {
+    console.log('funcPublish', data);
+  }
+  sendRequest<SyncData | PublishPostData | SchedulePublishPostData, void>('MULTIPOST_EXTENSION_PUBLISH', data);
+};
+
+export const funcGetPlatformInfos = async (): Promise<PlatformInfo[]> => {
+  return sendRequest<void, PlatformInfo[]>('MULTIPOST_EXTENSION_PLATFORMS');
+};
+
+interface PermissionResponse {
+  status: string;
+  trusted: boolean;
+}
+
+export const funcGetPermission = async (timeout: number = 30000) => {
+  return sendRequest<void, PermissionResponse>('MULTIPOST_EXTENSION_REQUEST_TRUST_DOMAIN', undefined, timeout);
+};
+
+interface PlatformResponse {
+  platforms: PlatformInfo[];
+}
+
+export const getPlatformInfos = async (type: string) => {
+  const response = await funcGetPlatformInfos();
+  if (!response) return [];
+  const platforms = Array.isArray(response) ? response : ((response as PlatformResponse)?.platforms ?? []);
+  return platforms.filter((platform: PlatformInfo) => platform.type === type);
+};
+
+export const getAccountInfos = async (): Promise<Record<string, AccountInfo>> => {
+  const response = await sendRequest<void, { accountInfo: Record<string, AccountInfo> }>(
+    'MULTIPOST_EXTENSION_GET_ACCOUNT_INFOS',
+  );
+  return response.accountInfo;
+};
+
+export const linkExtensionClient = async (apiKey: string, timeout: number = 30000) => {
+  return sendRequest<{ apiKey: string }, { confirm: boolean }>(
+    'MULTIPOST_EXTENSION_LINK_EXTENSION',
+    { apiKey },
+    timeout,
+  );
+};
+
+export const requestRefreshAccountInfo = async (isFocused: boolean = false) => {
+  return sendRequest<{ isFocused: boolean }, void>('MULTIPOST_EXTENSION_REFRESH_ACCOUNT_INFOS', { isFocused });
+};

@@ -1,0 +1,17 @@
+{
+  "name": "demo",
+  "version": "1.0.0",
+  "description": "MultiPost 扩展api的简单demo",
+  "main": "index.js",
+  "scripts": {
+    "start": "live-server --port=8080 src"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "MIT",
+  "packageManager": "pnpm@10.19.0",
+  "dependencies": {
+    "live-server": "^1.2.2",
+    "uuid": "^10.0.0"
+  }
+}
