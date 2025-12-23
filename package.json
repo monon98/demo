@@ -1,0 +1,26 @@
+{
+  "name": "chrome-session-exporter",
+  "version": "1.0.0",
+  "description": "Chrome会话导出演示项目，使用PowerShell脚本自动化导出Chrome会话数据",
+  "main": "index.js",
+  "type": "module",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1",
+    "export:chrome": "powershell -ExecutionPolicy Bypass -File scripts/export-session.ps1",
+    "export:chrome:dev": "powershell -ExecutionPolicy Bypass -File scripts/export-session.ps1 --dev"
+  },
+  "keywords": [
+    "chrome",
+    "session",
+    "export",
+    "cookies",
+    "browser-storage",
+    "automation",
+    "powershell"
+  ],
+  "author": "",
+  "license": "MIT",
+  "dependencies": {
+    "browser-storage-exporter": "^1.0.1"
+  }
+}
