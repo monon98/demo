@@ -1,0 +1,28 @@
+{
+  "name": "formatter-config-demo",
+  "private": true,
+  "description": "Prettier + ESLint + Stylelint 模板；scripts：format/format:check 为 Prettier，lint/lint:fix 为 ESLint，stylelint/stylelint:fix 为样式与 Vue SFC 中的 style。",
+  "scripts": {
+    "format": "prettier --write \"**/*.{js,cjs,mjs,jsx,ts,tsx,vue,css,html,json,md,yml,yaml}\"",
+    "format:check": "prettier --check \"**/*.{js,cjs,mjs,jsx,ts,tsx,vue,css,html,json,md,yml,yaml}\"",
+    "lint": "eslint .",
+    "lint:fix": "eslint . --fix",
+    "stylelint": "stylelint \"**/*.{css,vue}\"",
+    "stylelint:fix": "stylelint \"**/*.{css,vue}\" --fix"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.0",
+    "eslint": "^10.1.0",
+    "eslint-config-prettier": "^10.1.8",
+    "eslint-plugin-prettier": "^5.5.5",
+    "eslint-plugin-react": "^7.37.5",
+    "eslint-plugin-react-hooks": "^7.0.1",
+    "eslint-plugin-vue": "^10.6.2",
+    "postcss-html": "^1.8.0",
+    "prettier": "^3.8.1",
+    "stylelint": "^17.6.0",
+    "stylelint-config-standard": "^40.0.0",
+    "typescript": "^5.9.3",
+    "typescript-eslint": "^8.46.2"
+  }
+}

@@ -1,0 +1,16 @@
+{
+  // 仅用于编辑器与 tsserver；不用于产物构建。排除故意损坏的 TS 示例，避免满屏报错。
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "ESNext",
+    "moduleResolution": "bundler",
+    "jsx": "react-jsx",
+    "noEmit": true,
+    "skipLibCheck": true,
+    "esModuleInterop": true,
+    "allowSyntheticDefaultImports": true,
+    "strict": true
+  },
+  "include": ["example/**/*.ts", "example/**/*.tsx"],
+  "exclude": ["node_modules"]
+}
